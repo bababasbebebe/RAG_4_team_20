@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ответы по документам</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none; }
+    body { margin: 0; background: #f3f5f2; color: #22312b; font: 16px/1.5 system-ui, sans-serif; }
+    main { width: min(840px, calc(100% - 2rem)); margin: 2rem auto; }
+    h1 { margin: 0 0 .75rem; font-size: clamp(1.65rem, 5vw, 2.4rem); line-height: 1.15; }
+    h2 { font-size: 1.12rem; margin: 0 0 .5rem; }
+    p { margin: 0; }
+    form, section { margin-top: 1rem; border: 1px solid #d5ded8; border-radius: .55rem; background: white; padding: 1rem; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
+    .muted { color: #485e52; font-size: .9rem; }
+    textarea, button { font: inherit; }
+    textarea { display: block; width: 100%; min-height: 6rem; padding: .55rem; margin: .35rem 0 .75rem; resize: vertical; }
+    textarea, button { border: 1px solid #92a99a; border-radius: .35rem; background: white; color: inherit; }
+    button { padding: .35rem .65rem; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    button[type="submit"] { background: #14583e; border-color: #14583e; color: white; }
+    details { margin-top: .5rem; padding: .5rem .65rem; background: #edf4ee; border-radius: .35rem; overflow-wrap: anywhere; }
+    summary { cursor: pointer; }
+    pre, #answer { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+    pre { margin: .35rem 0; font-size: .91rem; }
+    a { color: #104c34; }
+    .library { margin-top: 1rem; padding: .7rem .9rem; border-radius: .45rem; background: #e7eee8; }
+    .library[data-ready="true"] { background: #e0efe3; color: #174e34; }
+    .sources { margin-top: 1rem; }
+    .source-title { font-weight: 600; }
+    .source-meta { display: block; margin: .45rem 0; color: #485e52; }
+    .citation { font-size: .9em; font-weight: 650; }
+    .search { margin-top: 1rem; background: white; border: 1px solid #d5ded8; }
+    :focus-visible { outline: 3px solid #a15a24; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ответы по документам</h1>
+    <div class="row library" id="library">
+      <p id="index-state" role="status">Проверяю папку с документами…</p>
+      <button id="index" type="button" disabled hidden>Индексировать папку</button>
+    </div>
+    <form id="ask-form">
+      <label for="question">Вопрос по документам</label>
+      <textarea id="question" maxlength="1500" required></textarea>
+      <div class="row">
+        <button id="ask" type="submit" disabled>Задать вопрос</button>
+        <label hidden id="wiki-setting"><input id="wiki" type="checkbox"> Искать также в Википедии</label>
+        <p class="muted" id="request-state" role="status"></p>
+      </div>
+    </form>
+    <section id="result" hidden aria-labelledby="answer-title">
+      <h2 id="answer-title">Ответ</h2>
+      <p id="answer"></p>
+      <p class="muted" id="wiki-state"></p>
+      <div class="sources" id="sources-section" hidden>
+        <h2>Источники ответа</h2>
+        <div id="sources"></div>
+      </div>
+    </section>
+    <details class="search" id="search" hidden>
+      <summary id="search-caption">Найденные выдержки</summary>
+      <div id="retrieved"></div>
+    </details>
+  </main>
+  <script>
+    const get = id => document.getElementById(id);
+    const errors = {
+      index_not_ready: "Подготовьте папку с документами, затем задайте вопрос.",
+      llm_unavailable: "Не удалось подключиться к локальной модели.",
+      invalid_llm_output: "Модели не удалось сформировать ответ со ссылками на документы.",
+      unsupported_claim: "Модель указала числа, которые не удалось подтвердить по документам.",
+      timeout: "Модель не успела ответить. Попробуйте задать вопрос короче."
+    };
+    const seconds = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
+    let serviceReady = false;
+    let indexReady = false;
+    let working = false;
+
+    async function request(url, body) {
+      const options = body === undefined ? {} : {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+      };
+      const response = await fetch(url, options);
+      return {code: response.status, data: await response.json()};
+    }
+
+    function busy(value) {
+      working = value;
+      get("index").disabled = value || indexReady || !serviceReady;
+      get("ask").disabled = value || !indexReady;
+    }
+
+    function showIndex(data) {
+      serviceReady = true;
+      indexReady = data.index_ready ?? data.documents_indexed > 0;
+      get("library").dataset.ready = indexReady;
+      get("index").hidden = indexReady;
+      get("index-state").textContent = indexReady
+        ? `Папка проиндексирована. Документов в базе — ${data.documents_indexed}. Можно задавать вопросы.`
+        : "Подготовьте папку с документами для поиска.";
+      busy(working);
+    }
+
+    function sourceTitle(entry) {
+      const title = entry.title || entry.chunk?.section || entry.doc_id || "";
+      const isCode = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/i.test(title);
+      return title && !isCode ? title : "Документ из базы";
+    }
+
+    function display(target, entries, cited) {
+      get(target).replaceChildren(...entries.map((entry, i) => {
+        const detail = document.createElement("details");
+        detail.open = cited && i === 0;
+        if (cited) detail.id = `source-${i + 1}`;
+        const summary = document.createElement("summary");
+        const title = sourceTitle(entry);
+        const name = document.createElement("span");
+        name.className = "source-title";
+        name.textContent = (cited ? `[${i + 1}] ` : "") + title;
+        summary.append(name);
+        const excerpt = document.createElement("pre");
+        excerpt.textContent = entry.excerpt;
+        detail.append(summary);
+        const {page, section} = entry.chunk || {};
+        const description = [];
+        if (entry.source_type === "external") description.push("Википедия");
+        if (section && section !== title && section !== entry.doc_id) description.push(section);
+        if (page > 0) description.push(`стр. ${page}`);
+        if (title === "Документ из базы" && entry.doc_id) description.push(`Файл ${entry.doc_id}.docx`);
+        if (description.length) {
+          const meta = document.createElement("small");
+          meta.className = "source-meta";
+          meta.textContent = description.join(" · ");
+          detail.append(meta);
+        }
+        detail.append(excerpt);
+        if (entry.url && /^https?:\/\//i.test(entry.url)) {
+          const link = document.createElement("a");
+          link.href = entry.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Открыть статью";
+          detail.append(link);
+        }
+        return detail;
+      }));
+    }
+
+    function displayAnswer(text, sourceCount) {
+      const answer = get("answer");
+      answer.replaceChildren();
+      let end = 0;
+      for (const match of text.matchAll(/\[(\d+)\]/g)) {
+        const number = Number(match[1]);
+        if (number < 1 || number > sourceCount) continue;
+        answer.append(text.slice(end, match.index));
+        const link = document.createElement("a");
+        link.className = "citation";
+        link.href = `#source-${number}`;
+        link.textContent = match[0];
+        link.setAttribute("aria-label", `Источник ${number}`);
+        link.addEventListener("click", () => { get(`source-${number}`).open = true; });
+        answer.append(link);
+        end = match.index + match[0].length;
+      }
+      answer.append(text.slice(end));
+    }
+
+    get("index").addEventListener("click", async () => {
+      if (working || indexReady) return;
+      busy(true);
+      get("index-state").textContent = "Подготавливаю документы для поиска…";
+      try {
+        const health = await request("/health");
+        if (health.code === 200 && health.data.index_ready) {
+          showIndex(health.data);
+          return;
+        }
+        const {code, data} = await request("/index", {});
+        if (code === 409) throw new Error("Папка уже обрабатывается. Проверьте статус через несколько секунд.");
+        if (code !== 200) throw new Error("Не удалось подготовить документы. Проверьте путь к папке с DOCX.");
+        showIndex(data);
+        get("result").hidden = get("search").hidden = true;
+        get("request-state").textContent = "";
+      } catch (error) {
+        get("index-state").textContent = error.message || "Ошибка индексации.";
+      } finally {
+        busy(false);
+      }
+    });
+
+    get("ask-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const question = get("question").value.trim();
+      if (!question || working || !indexReady) return;
+      busy(true);
+      const started = performance.now();
+      const useWiki = get("wiki").checked;
+      get("request-state").textContent = "Ищу источники и готовлю ответ…";
+      get("result").hidden = get("search").hidden = true;
+      try {
+        const {data} = await request("/ask", {
+          question,
+          mode: useWiki ? "local_plus_external" : "local_only"
+        });
+        if (!data.status) throw new Error("Сервис отклонил вопрос.");
+        const sources = data.sources || [];
+        const citedChunks = new Set(sources.map(source => source.chunk?.chunk_id).filter(Boolean));
+        const candidates = (data.retrieved || []).filter(entry => !citedChunks.has(entry.chunk?.chunk_id));
+        display("sources", sources, true);
+        display("retrieved", candidates, false);
+        displayAnswer(data.answer || errors[data.error_message] || "Запрос завершился ошибкой.", sources.length);
+        get("sources-section").hidden = !sources.length;
+        const wiki = data.external_source;
+        get("wiki-state").textContent = useWiki && wiki && ["unavailable", "timeout", "error"].includes(wiki.status)
+          ? "Википедия временно недоступна." : "";
+        get("result").hidden = false;
+        get("search").hidden = !candidates.length;
+        get("search").open = false;
+        get("search-caption").textContent = sources.length ? "Другие найденные выдержки" : "Найденные выдержки";
+        const elapsed = seconds.format((performance.now() - started) / 1000);
+        get("request-state").textContent = data.status === "error" ? `Время ожидания — ${elapsed} с` : `Готово за ${elapsed} с`;
+      } catch (error) {
+        get("request-state").textContent = error.message || "Ошибка запроса.";
+      } finally {
+        busy(false);
+      }
+    });
+
+    request("/health").then(({code, data}) => {
+      if (code !== 200) throw new Error("Сервис недоступен.");
+      showIndex(data);
+      get("wiki-setting").hidden = !data.external_enabled;
+    }).catch(() => { get("index-state").textContent = "Сервис недоступен."; });
+  </script>
+</body>
+</html>
