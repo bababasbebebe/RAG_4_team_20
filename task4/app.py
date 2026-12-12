@@ -79,9 +79,9 @@ def create_app(
         try:
             if (settings.role1_config == PROFILE and default_folder == DATASET / "documents"
                     and config.dataset.manifest_path == DATASET / "manifest.jsonl"):
-                corpus = load_default_corpus()
+                corpus = load_default_corpus(settings.search_mode)
             else:
-                corpus = Corpus([])
+                corpus = Corpus(mode=settings.search_mode)
             wiki = WikiLookup(settings.role1_config) if settings.external_enabled else None
         except Exception as error:
             journal.write("startup_error", status="error", error_message=str(error), latency_ms=elapsed_ms(journal.started))
@@ -93,6 +93,7 @@ def create_app(
                 app.state.agent = Agent(settings, client, wiki)
                 journal.write("ready", status="ok", latency_ms=elapsed_ms(journal.started),
                               corpus_load_ms=elapsed_ms(started), model=settings.llm_model,
+                              search_mode=settings.search_mode,
                               data_dir=str(default_folder), documents_indexed=corpus.count(),
                               chunks_indexed=len(corpus.rows), external_enabled=settings.external_enabled)
                 yield
@@ -131,7 +132,7 @@ def create_app(
                           latency_ms=elapsed_ms(started), error_message="index_busy")
             raise HTTPException(409, "index_busy", headers={"X-Request-ID": ident})
         try:
-            prepared, report = prepare_corpus(settings.role1_config, folder)
+            prepared, report = prepare_corpus(settings.role1_config, folder, settings.search_mode)
             elapsed = monotonic() - started
             if elapsed >= INDEX_TIMEOUT:
                 raise HTTPException(503, "index_timeout")
@@ -139,7 +140,7 @@ def create_app(
             result = IndexResult(documents_indexed=prepared.count(), chunks_indexed=len(prepared.rows),
                                  elapsed_sec=round(elapsed, 4))
             journal.write("index", id=ident, data_dir=str(folder), http_status=200, latency_ms=elapsed_ms(started),
-                          **result.model_dump(), load_errors=report.get("load_errors", []))
+                          search_mode=settings.search_mode, **result.model_dump(), load_errors=report.get("load_errors", []))
             return JSONResponse(result.model_dump(), headers={"X-Request-ID": ident})
         except (OSError, ValueError, RuntimeError) as exc:
             journal.write("index", id=ident, status="error", data_dir=str(folder), http_status=400,
@@ -162,7 +163,8 @@ def create_app(
         http_status = 503 if result.status == "error" else 200
         payload = result.model_dump(exclude={"error_message"} if http_status == 200 else None)
         journal.write("ask", id=ident, question=body.question, mode=body.mode, top_k=body.top_k,
-                      latency_ms=elapsed_ms(started), http_status=http_status, **diagnostics, **payload)
+                      search_mode=settings.search_mode, latency_ms=elapsed_ms(started),
+                      http_status=http_status, **diagnostics, **payload)
         return JSONResponse(payload, status_code=http_status, headers={"X-Request-ID": ident})
 
     return app

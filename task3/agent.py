@@ -17,9 +17,13 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
 import requests
 
-from task2.search import Corpus, PROFILE, ROOT, Retrieved, Source, text_terms
+from task2.search import (
+    Corpus, DEFAULT_SEARCH_MODE, PROFILE, ROOT, Retrieved, SEARCH_MODES, Source, TOKENIZER_LOCK, text_terms,
+)
+from ragkb.external.query import entities
 from ragkb.external.settings import external_config
 from ragkb.external.wiki import WikiSource
+from ragkb.tokenize import tokenize
 
 
 ASK_TIMEOUT = 55.0
@@ -56,6 +60,11 @@ class Settings:
     llm_json_schema: bool = True
     llm_reasoning_effort: str = ""
     external_enabled: bool = False
+    search_mode: str = DEFAULT_SEARCH_MODE
+
+    def __post_init__(self) -> None:
+        if self.search_mode not in SEARCH_MODES:
+            raise ValueError(f"RAG_SEARCH_MODE: допустимые значения {', '.join(SEARCH_MODES)}.")
 
     @classmethod
     def load(cls) -> "Settings":
@@ -75,6 +84,7 @@ class Settings:
             llm_json_schema=env_flag("LLM_JSON_SCHEMA", "true"),
             llm_reasoning_effort=os.getenv("LLM_REASONING_EFFORT", ""),
             external_enabled=env_flag("EXTERNAL_ENABLED"),
+            search_mode=os.getenv("RAG_SEARCH_MODE", defaults.search_mode).strip().lower(),
         )
 
 
@@ -224,9 +234,7 @@ def known_condition(corpus: Corpus, question: str) -> bool:
     words = CONDITION.findall(question)
     if len(words) != 1:
         return True
-    terms = text_terms(words[0])
-    return all(term in corpus.idf or (len(term) >= 5 and any(key.startswith(term[:5]) for key in corpus.idf))
-               for term in terms)
+    return all(corpus.has_term(term) for term in text_terms(words[0]))
 
 
 def excerpt_window(text: str, limit: int, weights: dict[str, float]) -> str:
@@ -247,10 +255,40 @@ def excerpt_window(text: str, limit: int, weights: dict[str, float]) -> str:
     return best.rstrip()
 
 
+def named_document(question: str, results: list[Retrieved]) -> str | None:
+    """Находит явно названный документ или продукт для контекста модели."""
+    if not results:
+        return None
+    titles = {item.doc_id: item.title or "" for item in results}
+    with TOKENIZER_LOCK:
+        full = tokenize(question)
+        names = [name for name in entities(question, limit=8) if re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_+-]{2,}", name)]
+        anchors = set(tokenize(" ".join(names)))
+        title_terms = {doc_id: tokenize(title) for doc_id, title in titles.items()}
+    pairs = set(zip(full, full[1:]))
+    anchored = [doc_id for doc_id, terms in title_terms.items() if len(anchors) == 1 and anchors.issubset(terms)]
+    if len(anchored) == 1:
+        return anchored[0]
+    named = [doc_id for doc_id, terms in title_terms.items() if len(pairs.intersection(zip(terms, terms[1:]))) >= 2]
+    return named[0] if len(named) == 1 else None
+
+
+def context_neighbour(corpus: Corpus, entry: Retrieved, weights: dict[str, float]) -> Retrieved | None:
+    nearest = None
+    best = 0.0
+    for candidate in corpus.neighbours(entry):
+        terms = text_terms(candidate.excerpt)
+        strength = sum(weight for term, weight in weights.items() if term in terms)
+        if len(terms & weights.keys()) >= 2 and strength > best:
+            nearest, best = candidate, strength
+    return nearest
+
+
 def build_evidence(
     corpus: Corpus, question: str, retrieved: list[Retrieved], external: list[Retrieved],
-    weights: dict[str, float], named: str | None,
+    weights: dict[str, float], quotes: bool,
 ) -> dict[str, Retrieved]:
+    named = named_document(question, retrieved)
     scoped = [candidate for candidate in retrieved if candidate.doc_id == named]
     local = scoped or list(retrieved)
     coverage = 0.0
@@ -259,7 +297,7 @@ def build_evidence(
         coverage = sum(weight for term, weight in weights.items() if term in terms) / sum(weights.values())
         # У соседнего фрагмента могут быть условия или начало того же пункта.
         if coverage < 0.63 and len(weights) >= 3:
-            neighbour = corpus.neighbour(local[0], weights)
+            neighbour = context_neighbour(corpus, local[0], weights)
             if neighbour:
                 primary_order = corpus.by_id[local[0].chunk["chunk_id"]]
                 neighbour_order = corpus.by_id[neighbour.chunk["chunk_id"]]
@@ -297,7 +335,7 @@ def build_evidence(
             excerpt = excerpt_window(candidate.excerpt, share, weights)
             if excerpt:
                 evidence[f"E{number}"] = candidate.model_copy(update={"excerpt": excerpt})
-    return evidence
+    return quote_evidence(evidence, weights, named) if quotes else evidence
 
 
 def quote_clauses(excerpt: str) -> list[str]:
@@ -483,7 +521,7 @@ class Agent:
         async def run() -> None:
             nonlocal rejected_claims, refusal_reason
             with measure(phases, "search"):
-                result.retrieved, weights, named = await asyncio.to_thread(corpus.search, question, top_k)
+                result.retrieved, weights = await asyncio.to_thread(corpus.search, question, top_k)
             external = []
             if self.wiki and mode == "local_plus_external":
                 with measure(phases, "external"):
@@ -493,9 +531,7 @@ class Agent:
                 return
             with measure(phases, "context"):
                 evidence = await asyncio.to_thread(build_evidence, corpus, question,
-                                                   result.retrieved, external, weights, named)
-                if quotes:
-                    evidence = await asyncio.to_thread(quote_evidence, evidence, weights, named)
+                                                   result.retrieved, external, weights, quotes)
             if not evidence:
                 return
             with measure(phases, "queue"):
