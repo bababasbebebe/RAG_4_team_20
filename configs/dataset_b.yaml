@@ -1,0 +1,35 @@
+# Dataset B (слепой корпус). Отличается от dataset_a.yaml только путями:
+# параметры загрузки, чанкинга и внешнего источника скопированы без изменений,
+# потому что настраивать их по слепому набору нельзя.
+dataset:
+  name: dataset_b
+  documents_path: ${DATA_DIR:-../../Dataset_B/documents}
+  manifest_path: ${RAG_MANIFEST_PATH:-}
+  glob: "**/*"
+  formats: [docx]
+  max_file_mb: 50
+  id_from: stem
+
+ingest:
+  boilerplate_doc_ratio: 0.8
+  min_document_chars: 80
+
+chunking:
+  target_chars: 900
+  min_chars: 250
+  max_chars: 1400
+  overlap_chars: 150
+  breadcrumb: true
+
+external:
+  enabled: ${EXTERNAL_ENABLED:-true}
+  base_url: ${EXTERNAL_BASE_URL:-https://ru.wikipedia.org/w/api.php}
+  timeout_s: ${EXTERNAL_TIMEOUT_SEC:-5}
+  max_results: 2
+  retries: 2
+  breaker_failures: 3
+  breaker_cooldown_s: 60
+  min_relevance: 0.20
+  max_passage_chars: 1200
+  cache_ttl_s: 900
+  language: ru

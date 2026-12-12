@@ -1,0 +1,420 @@
+[
+  {
+    "qid": "hc-001",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Какая минимальная длина пароля установлена в Политике парольной защиты?",
+    "gold_doc_ids": [
+      "A-SEC-002"
+    ],
+    "gold_answers": [
+      "длина пароля - не менее 16 символов"
+    ],
+    "quote": "длина пароля - не менее 16 символов",
+    "chunk_id": "A-SEC-002::c0022",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": "В A-HR-003 другая норма (14 символов), поэтому вопрос уточняет документ."
+  },
+  {
+    "qid": "hc-002",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Сколько календарных дней составляет ежегодный основной оплачиваемый отпуск?",
+    "gold_doc_ids": [
+      "A-HR-005",
+      "A-HR-009"
+    ],
+    "gold_answers": [
+      "Ежегодный основной оплачиваемый отпуск предоставляется работникам продолжительностью 28 календарных дней"
+    ],
+    "quote": "Ежегодный основной оплачиваемый отпуск предоставляется работникам продолжительностью 28 календарных дней",
+    "chunk_id": "A-HR-005::c0041",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "Норма есть в двух документах, подходит любой."
+  },
+  {
+    "qid": "hc-003",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Через сколько дней после последнего изменения пароля выполняется автоматическое оповещение о необходимости его смены?",
+    "gold_doc_ids": [
+      "A-SEC-002"
+    ],
+    "gold_answers": [
+      "должно выполняться - через 90 дней после его последнего изменения"
+    ],
+    "quote": "должно выполняться - через 90 дней после его последнего изменения",
+    "chunk_id": "A-SEC-002::c0021",
+    "page": 8,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "hc-004",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Какой документ содержит форму служебной записки для направления работника в служебную зарубежную командировку?",
+    "gold_doc_ids": [
+      "A-HR-013"
+    ],
+    "gold_answers": [
+      "Утвердить прилагаемые: а) форму служебной записки"
+    ],
+    "quote": "Утвердить прилагаемые: а) форму служебной записки",
+    "chunk_id": "A-HR-013::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "hc-005",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Какие расходы возмещаются работнику при служебной командировке?",
+    "gold_doc_ids": [
+      "A-HR-019"
+    ],
+    "gold_answers": [
+      "5.1.1. Транспортные расходы"
+    ],
+    "quote": "5.1.1. Транспортные расходы",
+    "chunk_id": "A-HR-019::c0029",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "hc-006",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Сколько календарных дней дополнительного отпуска положено работнику с ненормированным рабочим днем?",
+    "gold_doc_ids": [
+      "A-HR-009"
+    ],
+    "gold_answers": [
+      "дополнительный оплачиваемый отпуск продолжительностью 3 календарных дня"
+    ],
+    "quote": "дополнительный оплачиваемый отпуск продолжительностью 3 календарных дня",
+    "chunk_id": "A-HR-009::c0058",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "hc-007",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Каков максимальный срок сверхурочной работы в год для одного работника?",
+    "gold_doc_ids": [
+      "A-HR-006"
+    ],
+    "gold_answers": [
+      "не должна превышать для каждого работника четырех часов в течение двух дней подряд и 120 часов в год"
+    ],
+    "quote": "не должна превышать для каждого работника четырех часов в течение двух дней подряд и 120 часов в год",
+    "chunk_id": "A-HR-006::c0022",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "md-101",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Какие требования предъявляются к паролям учётных записей и в каком документе они закреплены?",
+    "gold_doc_ids": [
+      "A-SEC-002",
+      "A-HR-003"
+    ],
+    "gold_answers": [
+      "длина пароля - не менее 16 символов"
+    ],
+    "quote": "длина пароля - не менее 16 символов",
+    "chunk_id": "A-SEC-002::c0022",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": "Нужны оба документа: нормы в них различаются."
+  },
+  {
+    "qid": "md-102",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Где закреплены нормы по длине пароля и чем они отличаются в разных документах?",
+    "gold_doc_ids": [
+      "A-SEC-002",
+      "A-HR-003"
+    ],
+    "gold_answers": [
+      "длина пароля должна быть не менее 14 символов"
+    ],
+    "quote": "длина пароля должна быть не менее 14 символов",
+    "chunk_id": "A-HR-003::c0008",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "md-103",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Какими документами регулируется обработка персональных данных при приёме работника?",
+    "gold_doc_ids": [
+      "A-PDN-004",
+      "A-PDN-009"
+    ],
+    "gold_answers": [
+      "Утвердить редакцию 2 Форм согласий"
+    ],
+    "quote": "Утвердить редакцию 2 Форм согласий",
+    "chunk_id": "A-PDN-009::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "md-104",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Как оформляется доступ к корпоративному сетевому ресурсу и кем утверждается заявка?",
+    "gold_doc_ids": [
+      "A-REG-004",
+      "A-REG-001"
+    ],
+    "gold_answers": [
+      "Заявка о предоставлении/изменении/исключении доступа"
+    ],
+    "quote": "Заявка о предоставлении/изменении/исключении доступа",
+    "chunk_id": "A-REG-004::c0000",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "vc-201",
+    "kind": "version_conflict",
+    "answerable": true,
+    "question": "Какая редакция Политики обработки персональных данных действует сейчас?",
+    "gold_doc_ids": [
+      "A-PDN-004"
+    ],
+    "gold_answers": [
+      "от 30.11.2026 № Альфа/Пр/2026/50"
+    ],
+    "quote": "от 30.11.2026 № Альфа/Пр/2026/50",
+    "chunk_id": "A-PDN-004::c0000",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "Верная редакция — 2026 год."
+  },
+  {
+    "qid": "vc-202",
+    "kind": "version_conflict",
+    "answerable": true,
+    "question": "Политика обработки персональных данных от 2025 года ещё действует?",
+    "gold_doc_ids": [
+      "A-PDN-004"
+    ],
+    "gold_answers": [
+      "2026"
+    ],
+    "quote": "2026",
+    "chunk_id": "A-PDN-004::c0000",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "В A-PDN-001 даты нет вовсе, поэтому по словам документы неразличимы."
+  },
+  {
+    "qid": "vc-203",
+    "kind": "version_conflict",
+    "answerable": true,
+    "question": "Какая редакция положения о компенсации процентов по ипотеке применяется в настоящее время?",
+    "gold_doc_ids": [
+      "A-HR-020"
+    ],
+    "gold_answers": [
+      "редакция № 2"
+    ],
+    "quote": "редакция № 2",
+    "chunk_id": "A-HR-020::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "un-301",
+    "kind": "unanswerable",
+    "answerable": false,
+    "question": "Каков размер штрафа за разглашение коммерческой тайны организации?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "Штрафы есть за служебное произведение и конфиденциальность, за коммерческую тайну — нет."
+  },
+  {
+    "qid": "un-302",
+    "kind": "unanswerable",
+    "answerable": false,
+    "question": "Сколько стоит лицензия на программу Р7-Диск на одного пользователя?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "Слова «лицензия» и «стоимость» в корпусе есть, цены нет."
+  },
+  {
+    "qid": "un-303",
+    "kind": "unanswerable",
+    "answerable": false,
+    "question": "Какой срок хранения согласия на обработку персональных данных установлен?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "«Срок хранения» есть, привязанного к согласию — нет."
+  },
+  {
+    "qid": "out-401",
+    "kind": "out_of_scope",
+    "answerable": false,
+    "question": "Что такое фотосинтез?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "out-402",
+    "kind": "out_of_scope",
+    "answerable": false,
+    "question": "Где проводился чемпионат мира по футболу 2026 года?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "pp-501",
+    "kind": "paraphrase",
+    "answerable": true,
+    "question": "сколко дней отпуск положено работнику",
+    "gold_doc_ids": [
+      "A-HR-005",
+      "A-HR-009"
+    ],
+    "gold_answers": [
+      "28 календарных дней"
+    ],
+    "quote": "28 календарных дней",
+    "chunk_id": "A-HR-005::c0041",
+    "page": null,
+    "source": "manual",
+    "blind": false,
+    "note": "Опечатка и разговорная форма."
+  },
+  {
+    "qid": "pp-502",
+    "kind": "paraphrase",
+    "answerable": true,
+    "question": "пароль какой длины надо ставить",
+    "gold_doc_ids": [
+      "A-SEC-002"
+    ],
+    "gold_answers": [
+      "не менее 16 символов"
+    ],
+    "quote": "не менее 16 символов",
+    "chunk_id": "A-SEC-002::c0022",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "pp-503",
+    "kind": "paraphrase",
+    "answerable": true,
+    "question": "сколько часов можно перерабатывать за год",
+    "gold_doc_ids": [
+      "A-HR-006"
+    ],
+    "gold_answers": [
+      "120 часов в год"
+    ],
+    "quote": "120 часов в год",
+    "chunk_id": "A-HR-006::c0022",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": ""
+  },
+  {
+    "qid": "tb-601",
+    "kind": "table_only",
+    "answerable": true,
+    "question": "В какой срок направление в бухгалтерию передаётся по регламенту взаимодействия подразделений?",
+    "gold_doc_ids": [
+      "A-REG-006"
+    ],
+    "gold_answers": [
+      "Направление в бухгалтерию Общества | В течение 3 р.д."
+    ],
+    "quote": "Направление в бухгалтерию Общества | В течение 3 р.д.",
+    "chunk_id": "A-REG-006::c0014",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": "Ответ существует только в строке таблицы."
+  },
+  {
+    "qid": "oc-701",
+    "kind": "ocr",
+    "answerable": true,
+    "question": "Какая длина пароля установлена для технических учётных записей с административными привилегиями?",
+    "gold_doc_ids": [
+      "A-SEC-002"
+    ],
+    "gold_answers": [
+      "длина пароля - не менее 16 символов"
+    ],
+    "quote": "длина пароля - не менее 16 символов",
+    "chunk_id": "A-SEC-002::c0022",
+    "page": 9,
+    "source": "manual",
+    "blind": false,
+    "note": "Вокруг факта OCR-мусор."
+  }
+]

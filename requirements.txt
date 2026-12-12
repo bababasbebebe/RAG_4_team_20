@@ -1,0 +1,4 @@
+python-docx==1.2.0
+PyYAML==6.0.3
+requests==2.34.2
+snowballstemmer==3.2.1

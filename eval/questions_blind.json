@@ -1,0 +1,422 @@
+[
+  {
+    "qid": "hc-008",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "В какой срок работнику выплачивается премия за сделку?",
+    "gold_doc_ids": [
+      "A-HR-012"
+    ],
+    "gold_answers": [
+      "Премия за сделку выплачивается не позднее 30 календарных дней с даты"
+    ],
+    "quote": "Премия за сделку выплачивается не позднее 30 календарных дней с даты",
+    "chunk_id": "A-HR-012::c0019",
+    "page": 11,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-009",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Какой непрерывный стаж работы в Обществе требуется для получения полиса ДМС?",
+    "gold_doc_ids": [
+      "A-HR-018"
+    ],
+    "gold_answers": [
+      "непрерывный стаж работы в Обществе которых составляет не менее 1 года"
+    ],
+    "quote": "непрерывный стаж работы в Обществе которых составляет не менее 1 года",
+    "chunk_id": "A-HR-018::c0013",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-010",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "В течение какого срока работник обязан сообщить работодателю о наступлении временной нетрудоспособности?",
+    "gold_doc_ids": [
+      "A-HR-009"
+    ],
+    "gold_answers": [
+      "о наступлении временной нетрудоспособности в течение 1 дня с момента ее наступления"
+    ],
+    "quote": "о наступлении временной нетрудоспособности в течение 1 дня с момента ее наступления",
+    "chunk_id": "A-HR-009::c0087",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-011",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "В какой срок руководство Общества рассматривает служебную записку о зарубежной командировке?",
+    "gold_doc_ids": [
+      "A-HR-013"
+    ],
+    "gold_answers": [
+      "она подлежит рассмотрению в течение 3 рабочих дней со дня ее получения"
+    ],
+    "quote": "она подлежит рассмотрению в течение 3 рабочих дней со дня ее получения",
+    "chunk_id": "A-HR-013::c0001",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-012",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "В какие сроки Общество уведомляет Роскомнадзор об инциденте с персональными данными?",
+    "gold_doc_ids": [
+      "A-SEC-001"
+    ],
+    "gold_answers": [
+      "в течение 24 часов - Роскомнадзор"
+    ],
+    "quote": "в течение 24 часов - Роскомнадзор",
+    "chunk_id": "A-SEC-001::c0072",
+    "page": 26,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-013",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "С какой периодичностью работники проходят обучение по информационной безопасности?",
+    "gold_doc_ids": [
+      "A-SEC-003"
+    ],
+    "gold_answers": [
+      "с периодичностью прохождения курсов не реже одного раза в год"
+    ],
+    "quote": "с периодичностью прохождения курсов не реже одного раза в год",
+    "chunk_id": "A-SEC-003::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-014",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Каков предельный размер убытков, которые возмещает Принимающая сторона по соглашению о конфиденциальности?",
+    "gold_doc_ids": [
+      "A-PDN-017"
+    ],
+    "gold_answers": [
+      "но не более 200 000 (Двухсот тысяч) рублей"
+    ],
+    "quote": "но не более 200 000 (Двухсот тысяч) рублей",
+    "chunk_id": "A-PDN-017::c0025",
+    "page": 10,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "hc-015",
+    "kind": "single_fact",
+    "answerable": true,
+    "question": "Что является документом, подтверждающим уничтожение персональных данных при неавтоматизированной обработке?",
+    "gold_doc_ids": [
+      "A-PDN-016"
+    ],
+    "gold_answers": [
+      "является акт об уничтожении персональных данных"
+    ],
+    "quote": "является акт об уничтожении персональных данных",
+    "chunk_id": "A-PDN-016::c0003",
+    "page": 2,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "md-105",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Что регулирует порядок уничтожения персональных данных и какие документы при этом оформляются?",
+    "gold_doc_ids": [
+      "A-PDN-016",
+      "A-PDN-002"
+    ],
+    "gold_answers": [
+      "Информация об уничтожении ПДн предоставляется справочно"
+    ],
+    "quote": "Информация об уничтожении ПДн предоставляется справочно",
+    "chunk_id": "A-PDN-002::c0019",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "md-106",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Какой документ устанавливает сроки хранения документов и кто отвечает за их соблюдение?",
+    "gold_doc_ids": [
+      "A-HR-009",
+      "A-PDN-016"
+    ],
+    "gold_answers": [
+      "является акт об уничтожении персональных данных"
+    ],
+    "quote": "является акт об уничтожении персональных данных",
+    "chunk_id": "A-PDN-016::c0003",
+    "page": 2,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "md-107",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Кто назначается ответственным за организацию обработки персональных данных и какие документы это закрепляют?",
+    "gold_doc_ids": [
+      "A-PDN-007",
+      "A-PDN-003"
+    ],
+    "gold_answers": [
+      "Инструкции ответственного за организацию обработки персональных данных"
+    ],
+    "quote": "Инструкции ответственного за организацию обработки персональных данных",
+    "chunk_id": "A-PDN-007::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "md-108",
+    "kind": "multi_doc",
+    "answerable": true,
+    "question": "Какие штрафы предусмотрены за разглашение конфиденциальной информации и в каких документах они указаны?",
+    "gold_doc_ids": [
+      "A-REG-006",
+      "A-PDN-017"
+    ],
+    "gold_answers": [
+      "штраф в размере 100 000 (Сто тысяч) рублей"
+    ],
+    "quote": "штраф в размере 100 000 (Сто тысяч) рублей",
+    "chunk_id": "A-REG-006::c0087",
+    "page": 52,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "vc-204",
+    "kind": "version_conflict",
+    "answerable": true,
+    "question": "Какой приказ об обучении в области информационной безопасности признан утратившим силу?",
+    "gold_doc_ids": [
+      "A-SEC-003"
+    ],
+    "gold_answers": [
+      "приказ Общества от 03.04.2026"
+    ],
+    "quote": "приказ Общества от 03.04.2026",
+    "chunk_id": "A-SEC-003::c0001",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "vc-205",
+    "kind": "version_conflict",
+    "answerable": true,
+    "question": "Какая редакция форм согласий на обработку персональных данных применяется?",
+    "gold_doc_ids": [
+      "A-PDN-009"
+    ],
+    "gold_answers": [
+      "редакцию 2 Форм согласий"
+    ],
+    "quote": "редакцию 2 Форм согласий",
+    "chunk_id": "A-PDN-009::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "un-304",
+    "kind": "unanswerable",
+    "answerable": false,
+    "question": "Сколько суточных полагается за один день служебной командировки?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": "Расходы перечислены, суммы не указаны."
+  },
+  {
+    "qid": "un-305",
+    "kind": "unanswerable",
+    "answerable": false,
+    "question": "Каким должен быть минимальный размер авансового платежа?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "un-306",
+    "kind": "unanswerable",
+    "answerable": false,
+    "question": "Сколько рабочих дней в 2026 году?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "out-403",
+    "kind": "out_of_scope",
+    "answerable": false,
+    "question": "Какой налог удерживается с заработной платы в Российской Федерации?",
+    "gold_doc_ids": [],
+    "gold_answers": [],
+    "quote": "",
+    "chunk_id": "",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": "Понятие есть, ставки нет."
+  },
+  {
+    "qid": "pp-504",
+    "kind": "paraphrase",
+    "answerable": true,
+    "question": "через сколько уведомлять о больничном",
+    "gold_doc_ids": [
+      "A-HR-009"
+    ],
+    "gold_answers": [
+      "в течение 1 дня"
+    ],
+    "quote": "в течение 1 дня",
+    "chunk_id": "A-HR-009::c0087",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "pp-505",
+    "kind": "paraphrase",
+    "answerable": true,
+    "question": "какой стаж нужен чтобы получить ДМС",
+    "gold_doc_ids": [
+      "A-HR-018"
+    ],
+    "gold_answers": [
+      "не менее 1 года"
+    ],
+    "quote": "не менее 1 года",
+    "chunk_id": "A-HR-018::c0013",
+    "page": null,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "pp-506",
+    "kind": "paraphrase",
+    "answerable": true,
+    "question": "когда выплачивают премию после сделки",
+    "gold_doc_ids": [
+      "A-HR-012"
+    ],
+    "gold_answers": [
+      "не позднее 30 календарных дней"
+    ],
+    "quote": "не позднее 30 календарных дней",
+    "chunk_id": "A-HR-012::c0019",
+    "page": 11,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "tb-602",
+    "kind": "table_only",
+    "answerable": true,
+    "question": "Какой предельный размер компенсации процентов по ипотеке для работника со стажем от 1 года до 3 лет?",
+    "gold_doc_ids": [
+      "A-HR-020"
+    ],
+    "gold_answers": [
+      "от 1 года до 3 лет — не более 100 000 рублей"
+    ],
+    "quote": "от 1 года до 3 лет — не более 100 000 рублей",
+    "chunk_id": "A-HR-020::c0008",
+    "page": 5,
+    "source": "manual",
+    "blind": true,
+    "note": "Значение внутри таблицы."
+  },
+  {
+    "qid": "oc-702",
+    "kind": "ocr",
+    "answerable": true,
+    "question": "В какой срок руководство рассматривает служебную записку о зарубежной командировке?",
+    "gold_doc_ids": [
+      "A-HR-013"
+    ],
+    "gold_answers": [
+      "в течение 3 рабочих дней"
+    ],
+    "quote": "в течение 3 рабочих дней",
+    "chunk_id": "A-HR-013::c0001",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  },
+  {
+    "qid": "oc-703",
+    "kind": "ocr",
+    "answerable": true,
+    "question": "С какой периодичностью проводится обучение по информационной безопасности?",
+    "gold_doc_ids": [
+      "A-SEC-003"
+    ],
+    "gold_answers": [
+      "не реже одного раза в год"
+    ],
+    "quote": "не реже одного раза в год",
+    "chunk_id": "A-SEC-003::c0000",
+    "page": 1,
+    "source": "manual",
+    "blind": true,
+    "note": ""
+  }
+]
