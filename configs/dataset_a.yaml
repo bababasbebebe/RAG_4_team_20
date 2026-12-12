@@ -15,11 +15,13 @@ ingest:
   min_document_chars: 80
 
 chunking:
-  target_chars: 900
+  target_chars: 1200
   min_chars: 250
-  max_chars: 1400
-  overlap_chars: 150
+  max_chars: 1900
+  overlap_chars: 200
   breadcrumb: true
+  # границы фрагментов выравниваются по концу предложения
+  snap_sentences: true
 
 external:
   enabled: ${EXTERNAL_ENABLED:-true}

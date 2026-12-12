@@ -65,8 +65,9 @@ class SearchEngine:
         """Строки фрагментов в порядке индекса."""
         return self.lexical.chunks
 
-    def rank(self, question: str, mode: str = "bm25", pool: int = POOL) -> Ranking:
-        """Ранжирует фрагменты по вопросу в выбранном режиме."""
+    def rank(self, question: str, mode: str = "bm25", pool: int = POOL,
+             expand: bool = False) -> Ranking:
+        """Ранжирует фрагменты по вопросу; expand добавляет синонимы темы в счёт."""
         if mode not in MODES:
             raise ValueError(f"неизвестный режим {mode!r}, есть {', '.join(MODES)}")
         query = self.lexical.describe(question)
@@ -74,7 +75,7 @@ class SearchEngine:
             scored = self.ngram.scores(question)
             ordered = sorted(scored, key=lambda position: (-scored[position], position))[:pool]
             return Ranking(query=query, positions=ordered, scores=scored)
-        lexical = self._lexical_ranking(query, pool)
+        lexical = self._lexical_ranking(query, pool, expand)
         if mode == "bm25":
             return lexical
         # Гибрид: счёт — вес RRF, поэтому числа между режимами не сравнимы, только порядок.
@@ -83,12 +84,13 @@ class SearchEngine:
                    in sorted(fused.items(), key=lambda item: (-item[1], item[0]))][:pool]
         return Ranking(query=query, positions=ordered, scores=fused)
 
-    def _lexical_ranking(self, query: Query, pool: int) -> Ranking:
+    def _lexical_ranking(self, query: Query, pool: int, expand: bool = False) -> Ranking:
         """BM25 по всем фрагментам: счёт и расшифровка вклада каждого слова."""
         if not query.terms:
             return Ranking(query=query, positions=[], scores={})
-        scores, parts = self.lexical.bm25(query.terms)
-        positions = self.lexical.rank(query, pool, scores)
+        # Синонимы входят с пониженным весом: решают ничьи, но не подменяют слово вопроса.
+        scores, parts = self.lexical.bm25(query.terms, query.extras if expand else None)
+        positions = self.lexical.rank(query, pool, scores, expand=expand)
         return Ranking(query=query, positions=positions,
                        scores={position: scores[position] for position in positions},
                        parts={position: parts[position] for position in positions})

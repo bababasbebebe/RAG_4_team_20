@@ -6,33 +6,43 @@
 ## Архитектура
 
 ```
-src/ragkb/contracts.py          Block / Document / Chunk, read_jsonl / write_jsonl
-src/ragkb/normalize.py          чистка текста, страницы, оглавления, junk_ratio
-src/ragkb/tokenize.py           основы слов, стоп-слова, слова-обёртки, same_term
-src/ragkb/chunking.py           чанкинг по разделам, breadcrumb, страница фрагмента
-src/ragkb/config.py             YAML + ${VAR} + приведение типов, строгие ключи
-src/ragkb/reporting.py          отчёты, проверки приёмки, конфиги, синтетический корпус
-src/ragkb/display.py            подписи для консоли: страница, число фрагментов, текст ошибки
-src/ragkb/ingest/loaders.py     реестр LOADERS: docx, txt, md
-src/ragkb/ingest/pipeline.py    файлы -> документы -> дедуп -> фрагменты -> отчёт
-src/ragkb/search/text.py        разбор вопроса, дословные цитаты, покрытие
-src/ragkb/search/lexical.py     BM25 по основам, разбор вопроса, вердикт «есть ли ответ»
-src/ragkb/search/ngrams.py      вторая нога: BM25 по символьным 4-граммам
-src/ragkb/search/engine.py      две ноги, слияние RRF, режимы bm25 | ngram | hybrid
-src/ragkb/search/metrics.py     recall@k, MRR, nDCG, парный bootstrap
-src/ragkb/external/query.py     вопрос -> поисковые запросы
-src/ragkb/external/settings.py  политика внешнего источника: YAML + EXTERNAL_*
-src/ragkb/external/wiki.py      MediaWiki: релевантность, breaker, дедлайн, кэш
+src/ragkb/contracts.py          Block / Document / Chunk (поля has_table, section_index),
+                                check_chunks, read_jsonl / write_jsonl — контракт файла фрагментов
+src/ragkb/normalize.py          clean_text, маркеры [страница N], оглавления, junk_ratio,
+                                find_boilerplate, split_sentences
+src/ragkb/tokenize.py           стемминг snowball, стоп-слова, слова-обёртки, same_term (префикс 5)
+src/ragkb/synonyms.py           31 тема, 78 основ; DEFAULT, load_groups, общие слова не расширяются
+src/ragkb/chunking.py           join_wrapped (снап по предложениям), чанкинг по разделам,
+                                breadcrumb, page = страница первого блока, склейка хвостов
+src/ragkb/config.py             YAML + ${VAR} + приведение типов, строгие ключи,
+                                load_env_file, MAX_EXTERNAL_TIMEOUT_S = 5
+src/ragkb/reporting.py          default_corpus, build_config, accounting, summary, checks,
+                                report_markdown, synthetic_corpus — общее для CLI и демо
+src/ragkb/display.py            подписи консоли: page_label, fragments, short_detail
+src/ragkb/ingest/loaders.py     LOADERS: docx, txt, md; content control w:sdt, объединённые ячейки
+src/ragkb/ingest/pipeline.py    файлы -> документы -> дедуп (identical_copies) -> near-dup ->
+                                фрагменты -> отчёт, save_artifacts
+src/ragkb/search/text.py        разбор вопроса, синонимы, дословные цитаты;
+                                LOCAL_COVERAGE 0.5, LOCAL_MIN_MATCHED 2, SYNONYM_LIMIT 2
+src/ragkb/search/lexical.py     BM25 по основам (K1 1.2, B 0.6), Query, Hit, min_matched, diagnose
+src/ragkb/search/ngrams.py      вторая нога: BM25 по символьным 4-граммам (K1 1.4, B 0.4,
+                                MIN_GRAM_SHARE 0.35)
+src/ragkb/search/engine.py      две ноги, слияние RRF (RRF_K 60, POOL 50), режимы bm25|ngram|hybrid
+src/ragkb/search/metrics.py     recall@1/3/5, MRR, nDCG, bootstrap_ci, paired_ci (seed 42)
+src/ragkb/external/query.py     вопрос -> запросы: content_words, entities, search_phrases
+src/ragkb/external/settings.py  политика: YAML + EXTERNAL_*, replace() -> повторная валидация
+src/ragkb/external/base.py      ExternalPassage, ExternalStatus
+src/ragkb/external/wiki.py      MediaWiki: релевантность, confidence, breaker, дедлайн, кэш 256
 scripts/ingest_cli.py           build | validate | external | smoke
-scripts/inspect_cli.py          просмотр корпуса: docs | show | chunk | find | stats | check
-scripts/check_question.py       ручная проверка вопроса: ранжирование -> РуВики
-scripts/search_eval.py          метрики ранжирования и сравнение с baseline BM25
+scripts/inspect_cli.py          docs | show | chunk | find | stats | check
+scripts/check_question.py       ручная проверка: ранжирование -> покрытие -> РуВики
+scripts/search_eval.py          метрики и сравнение с baseline BM25, парный bootstrap
 scripts/make_questions.py       генератор вопросов по фактам корпуса
-scripts/validate_questions.py    проверка карточек: цитата, документ, страница
-scripts/demo.py                 самопроверка семи сценариев без GPU и LLM
-configs/                        dataset_a.yaml, dataset_b.yaml - отличаются путями
-eval/                           questions_manual.json (24) + questions_blind.json (24),
-                                archive/ - старый синтетический набор (53), только для чисел в отчёте
+scripts/validate_questions.py   проверка карточек: цитата, документ, страница
+scripts/demo.py                 самопроверка 7 сценариев без GPU и LLM
+configs/                        dataset_a.yaml, dataset_b.yaml — отличаются путями
+eval/                           questions_manual.json (24) + questions_blind.json (24)
+tests/                          13 файлов, 186 тестов
 ```
 
 ## Что отдаётся дальше
@@ -52,7 +62,7 @@ eval/                           questions_manual.json (24) + questions_blind.jso
 получал бы ~170 символов служебного шума — но в обе ноги поиска он входит наравне
 с текстом. Состав полей фиксирован: по нему строятся индекс, цитаты и ссылки.
 
-Размер фрагмента не превышает `max_chars` (по умолчанию 1400) при любом
+Размер фрагмента не превышает `max_chars` (по умолчанию 1900) при любом
 `overlap_chars`, включая склейку коротких хвостов внутри раздела; неверные
 значения размеров (`0`, `target_chars > max_chars`, `overlap_chars` больше
 половины `max_chars`) отклоняются при загрузке конфига, а не урезаются молча.
@@ -111,25 +121,36 @@ bootstrap по вопросам (95% CI, 1000 пересэмплирований
 
 ```text
 режим    recall@1   recall@3   recall@5   MRR     nDCG
-bm25     0.526      0.763      0.842      0.722   0.741
-ngram    0.500      0.711      0.711      0.662   0.698
-hybrid   0.579      0.763      0.895      0.729   0.774
+bm25     0.500      0.816      0.816      0.708   0.738
+ngram    0.553      0.763      0.763      0.708   0.727
+hybrid   0.605      0.868      0.868      0.769   0.800
 ```
 
 Слепой блок (20 вопросов, не использовался для выбора режима):
 
 ```text
 режим    recall@1   recall@3   recall@5   MRR     nDCG
-bm25     0.775      0.850      0.875      0.875   0.856
-ngram    0.650      0.825      0.825      0.775   0.788
-hybrid   0.725      0.875      0.875      0.850   0.846
+bm25     0.775      0.850      0.850      0.875   0.854
+ngram    0.725      0.825      0.825      0.838   0.826
+hybrid   0.725      0.875      0.875      0.850   0.845
 ```
 
 Гибрид против baseline на слепом блоке: `recall@1 -0.050 [-0.150; +0.000]`,
 `mrr -0.025 [-0.075; +0.000]`, `recall@3 +0.025 [+0.000; +0.075]`. Ни одна разница
 не значима: шаг на 20 вопросах — 0.05, любая дельта укладывается в один-два вопроса.
 
-Почему по умолчанию всё равно `bm25`: на данных, которых мы не видели,
+## Вердикт «есть ли ответ» и словарь тем
+
+`LOCAL_COVERAGE = 0.5` и `LOCAL_MIN_MATCHED = 2` (`src/ragkb/search/text.py`)
+общие для `/ask` и для ручного `check_question.py`. Одной доли мало: при двух
+терминах «1 из 2» — это 0.50, нужно минимум два совпавших термина.
+
+`src/ragkb/synonyms.py` — словарь 31 темы («уволиться» ↔ «увольнение»,
+«зарплата» ↔ «оплата труда»). Он включается **только вторым проходом**, когда
+точные слова ответа не дали: в общем счёте расширение роняет `recall@1` на слепом
+блоке с 0.775 до 0.650.
+
+Почему по умолчанию все равно `bm25`: на данных, которых мы не видели,
 одна нога надёжнее двух. Вторая нога полезна выборочно и это измерено — по стратам
 она выигрывает на `table_only` (recall@1 0.50 → 1.00) и `single_fact` (0.83 → 0.90),
 но проигрывает на `paraphrase` (0.58 → 0.33), где короткий запрос из 2–3 слов даёт
@@ -239,5 +260,5 @@ swap.bat C:\path\to\Dataset_B\documents
 - Объединённая ячейка таблицы попадает в текст один раз, а не по числу колонок.
 - Поддерживаются `.docx` и `.txt`/`.md`, т.к. на них держатся `smoke` и тесты битых
   файлов. Остальные форматы попадают в `unsupported_files`.
-- Индекс строится в памяти при старте: ~5.5 с на 1809 фрагментах. Кэша на диск нет,
+- Индекс строится в памяти при старте: ~5.2 с на 1434 фрагментах. Кэша на диск нет,
   чтобы не держать второй формат рядом с `chunks.jsonl`.

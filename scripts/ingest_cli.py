@@ -45,7 +45,7 @@ def cmd_build(args: argparse.Namespace) -> int:
             cfg = _config(Path(args.data_dir) if args.data_dir else _default_corpus(),
                           Path(args.manifest) if args.manifest else None,
                           (args.target_chars, args.min_chars, args.max_chars), args.overlap_chars,
-                          args.keep_boilerplate)
+                          args.keep_boilerplate, snap_sentences=args.snap_sentences)
     except (ValueError, FileNotFoundError) as exc:
         # Неверный ввод — код 2 из докстринга, без трейсбека.
         print(f"неверный конфиг: {exc}", file=sys.stderr)
@@ -183,10 +183,12 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--config", default=None, help="YAML-конфиг датасета (Dataset B без правок кода)")
     build.add_argument("--manifest", default=None, help="необязательный manifest.jsonl")
     build.add_argument("--out", default=None, help="куда писать (по умолчанию INDEX_DIR или out/<датасет>)")
-    build.add_argument("--target-chars", type=int, default=900)
+    build.add_argument("--target-chars", type=int, default=1200)
     build.add_argument("--min-chars", type=int, default=250)
-    build.add_argument("--max-chars", type=int, default=1400)
-    build.add_argument("--overlap-chars", type=int, default=150)
+    build.add_argument("--max-chars", type=int, default=1900)
+    build.add_argument("--overlap-chars", type=int, default=200)
+    # Границы фрагментов сдвигаются к концу предложения; отключается для сравнения сборок.
+    build.add_argument("--no-snap-sentences", dest="snap_sentences", action="store_false")
     build.add_argument("--keep-boilerplate", action="store_true",
                        help="не удалять фразы, повторяющиеся в 80%% документов")
     build.add_argument("--quiet", action="store_true")
