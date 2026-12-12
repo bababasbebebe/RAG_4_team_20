@@ -14,6 +14,28 @@ logger = logging.getLogger(__name__)
 BREADCRUMB_SEP = " \u203a "  # разделитель «›» в заголовочном пути
 # Разделитель склейки блоков: он тоже занимает место в лимите размера фрагмента.
 JOIN_SEP = "\n"
+# Абзац .docx из PDF — это строка вёрстки: знака конца в нём обычно нет.
+TERMINAL = ".!?;:"
+
+
+def join_wrapped(text: str) -> str:
+    """Склеивает строки вёрстки в предложения: так граница фрагмента не рвёт фразу.
+
+    Строка приклеивается к предыдущей, если та не кончается знаком конца, а сама строка
+    начинается со строчной буквы: это продолжение фразы, а не новый пункт.
+    """
+    lines = [line.strip() for line in text.split("\n") if line.strip()]
+    if len(lines) < 2:
+        return "\n".join(lines)
+    merged: list[str] = [lines[0]]
+    for line in lines[1:]:
+        previous = merged[-1]
+        continues = previous[-1] not in TERMINAL and line[:1].islower()
+        if continues:
+            merged[-1] = f"{previous} {line}"
+        else:
+            merged.append(line)
+    return "\n".join(merged)
 
 
 @dataclass(slots=True)
@@ -65,6 +87,22 @@ def _drop_rows(text: str, boilerplate: set[str]) -> str:
     """Убирает шаблонные строки таблицы: у них граница — перевод строки, а не точка."""
     return "\n".join(line for line in text.split("\n")
                      if normalize_key(line) not in boilerplate).strip()
+
+
+def _join_wrapped_blocks(blocks: list[Block]) -> list[Block]:
+    """Склеивает соседние абзацы, разорванные вёрсткой: иначе фрагмент кончается на полуслове."""
+    merged: list[Block] = []
+    for block in blocks:
+        previous = merged[-1] if merged else None
+        continues = (previous is not None and previous.kind == "paragraph"
+                     and block.kind == "paragraph"
+                     and previous.text.rstrip()[-1:] not in TERMINAL
+                     and block.text[:1].islower())
+        if continues:
+            previous.text = f"{previous.text.rstrip()} {block.text.lstrip()}"
+            continue
+        merged.append(block)
+    return merged
 
 
 def _block_texts(blocks: list[Block], drop_boilerplate: set[str] | None) -> list[Block]:
@@ -195,6 +233,9 @@ def chunk_document(document: Document, cfg: ChunkingConfig,
                    drop_boilerplate: set[str] | None = None) -> list[Chunk]:
     """Превращает документ в фрагменты по разделам; page — страница первого блока фрагмента."""
     blocks = _block_texts(document.blocks, drop_boilerplate)
+    if cfg.snap_sentences:
+        # Границы фрагментов ставятся по границам предложений, а не по строкам вёрстки.
+        blocks = _join_wrapped_blocks(blocks)
     if not blocks:
         logger.warning("%s: no content after boilerplate removal", document.doc_id)
         return []

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import math
 import sys
 import time
 from collections import Counter
@@ -35,13 +36,15 @@ from ragkb.external.settings import external_config  # noqa: E402
 from ragkb.external.wiki import WikiSource  # noqa: E402
 from ragkb.search.engine import SearchEngine  # noqa: E402
 from ragkb.search.lexical import Hit  # noqa: E402
+from ragkb.search.text import LOCAL_COVERAGE, LOCAL_MIN_MATCHED  # noqa: E402
+from ragkb.synonyms import DEFAULT as SYNONYMS  # noqa: E402
 from ragkb.tokenize import tokenize  # noqa: E402
 
 # Слова вопроса, которые не сужают предмет: без их отсева порог покрытия бесполезен.
 SCAFFOLD = frozenset("""что такое скажите расскажи расскажите подскажи подскажите объясни
     поясни можно нужно есть ли бывает какой какие какая сколько где когда""".split())
-# «В базе есть», если в одном фрагменте совпала хотя бы половина слов вопроса.
-COVERAGE_MIN = 0.5
+# Порог вердикта общий с /ask: доля совпавших слов и минимум два совпадения.
+COVERAGE_MIN = LOCAL_COVERAGE
 SNIPPET_CHARS = 170
 DEFAULT_TOP = 5
 MAX_TOP = 20
@@ -81,6 +84,7 @@ class LocalAnswer:
     total: int
     bm25_place: dict[int, int]
     ngram_place: dict[int, int]
+    expanded: bool = False
 
 
 def text_stems(engine: SearchEngine) -> list[set[str]]:
@@ -136,9 +140,35 @@ def related(term: str, other: str) -> bool:
     return term == other
 
 
-def matched_terms(terms: list[str], stems: set[str]) -> list[str]:
-    """Термины вопроса, которые есть в тексте фрагмента."""
-    return [term for term in terms if any(related(term, stem) for stem in stems)]
+def matched_terms(terms: list[str], stems: set[str],
+                  variants: dict[str, list[str]] | None = None) -> list[str]:
+    """Термины вопроса, которые есть в тексте фрагмента, с учётом синонимов темы."""
+    def found(term: str) -> bool:
+        """Совпал сам термин или его синоним."""
+        candidates = [term, *(variants or {}).get(term, [])]
+        return any(related(candidate, stem) for candidate in candidates for stem in stems)
+    return [term for term in terms if found(term)]
+
+
+def expanded_analyse(engine: SearchEngine, stems: list[set[str]], terms: list[str]) -> dict[str, Any]:
+    """Разбор вопроса с синонимами темы: совпадение синонима закрывает термин."""
+    query = engine.lexical.describe(" ".join(terms))
+    # Синонимы сравниваем по тем же основам, что и слова вопроса: стеммер уже применён.
+    variants = {term: (term, *[extra for extra in query.extras if extra in SYNONYMS.of(term)])
+                for term in terms}
+    per_term = {term: [index for index, chunk_stems in enumerate(stems)
+                       if any(candidate in chunk_stems for candidate in variants[term])]
+                for term in terms}
+    counts: Counter = Counter()
+    for ids in per_term.values():
+        counts.update(ids)
+    best = max(counts.values(), default=0)
+    coverage = best / len(terms) if terms else 0.0
+    needed = min(max(LOCAL_MIN_MATCHED, math.ceil(COVERAGE_MIN * len(terms))), len(terms)) if terms else 0
+    return {"per_term": per_term, "absent": [term for term, ids in per_term.items() if not ids],
+            "counts": counts, "best": best, "coverage": coverage, "needed": needed,
+            "in_corpus": bool(terms) and coverage >= COVERAGE_MIN and best >= needed,
+            "variants": {term: list(found) for term, found in variants.items()}}
 
 
 def analyse(stems: list[set[str]], terms: list[str]) -> dict[str, Any]:
@@ -151,13 +181,16 @@ def analyse(stems: list[set[str]], terms: list[str]) -> dict[str, Any]:
         counts.update(ids)
     best = max(counts.values(), default=0)
     coverage = best / len(terms) if terms else 0.0
+    # Один термин из двух — не основание: «быстро» есть почти в любом документе.
+    needed = min(max(LOCAL_MIN_MATCHED, math.ceil(COVERAGE_MIN * len(terms))), len(terms)) if terms else 0
     return {
         "per_term": per_term,
         "absent": [term for term, ids in per_term.items() if not ids],
         "counts": counts,
         "best": best,
         "coverage": coverage,
-        "in_corpus": coverage >= COVERAGE_MIN,
+        "needed": needed,
+        "in_corpus": bool(terms) and coverage >= COVERAGE_MIN and best >= needed,
     }
 
 
@@ -169,7 +202,12 @@ def answer_local(base: Base, question: str, mode: str = DEFAULT_MODE,
     engine = base.engine
     terms = question_terms(question)
     found = analyse(base.stems, terms)
-    ranking = engine.rank(question, mode, pool=engine.size)
+    # Второй проход с синонимами: только когда точные слова ответа не дали.
+    expanded = False
+    if not found["in_corpus"]:
+        expanded = True
+        found = expanded_analyse(engine, base.stems, terms)
+    ranking = engine.rank(question, mode, pool=engine.size, expand=expanded)
     positions = ranking.positions
     shown = [(position, engine.lexical.hit(ranking.query, position, ranking.scores[position],
                                            ranking.parts.get(position, {})))
@@ -190,7 +228,8 @@ def answer_local(base: Base, question: str, mode: str = DEFAULT_MODE,
         bm25_place = {position: place for place, position in enumerate(bm25_positions, start=1)}
         ngram_place = {position: place for place, position
                        in enumerate(engine.ngram.rank(question, engine.size), start=1)}
-    return LocalAnswer(question=question, mode=mode, terms=terms, search_terms=ranking.query.terms,
+    return LocalAnswer(question=question, mode=mode, terms=terms, search_terms=ranking.query.search_terms,
+                       expanded=expanded,
                        found=found, best_position=best_position, shown=shown, total=len(positions),
                        bm25_place=bm25_place, ngram_place=ngram_place)
 
@@ -212,25 +251,34 @@ def render_local(base: Base, answer: LocalAnswer) -> str:
     found = answer.found
     terms = answer.terms
     lines = [f"Режим:      {answer.mode}" + (" (baseline)" if answer.mode == "bm25" else " (bm25 + ngram, RRF)"),
+             f"Проход:     {'второй, с синонимами темы' if answer.expanded else 'первый, точные слова'}",
              f"Поиск по:   {', '.join(answer.search_terms) or '—'}",
              f"Вердикт по: {', '.join(terms)}"]
     verdict = "в базе есть" if found["in_corpus"] else "в базе нет"
     line = (f"Вердикт:    {verdict} — покрытие {found['coverage']:.2f} "
-            f"({found['best']} из {len(terms)}, нужно >= {COVERAGE_MIN:.2f})")
+            f"({found['best']} из {len(terms)}, нужно >= {COVERAGE_MIN:.2f} "
+            f"и не меньше {found['needed']} совпавших)")
     if answer.best_position is not None:
         line += f", лучший по покрытию {base.rows[answer.best_position]['chunk_id']}"
     lines.append(line)
     if found["absent"]:
         lines.append(f"Нет в базе ни разу: {', '.join(found['absent'])}")
+    if answer.expanded and found.get("variants"):
+        added = [f"{term} → {', '.join(other for other in variants if other != term)}"
+                 for term, variants in found["variants"].items()
+                 if any(other != term for other in variants)]
+        if added:
+            lines.append(f"Синонимы темы: {'; '.join(added)}")
     lines.append("")
     if not answer.shown:
         lines.append("Ни один фрагмент не содержит слов вопроса.")
         return "\n".join(lines)
     title = "Фрагменты" if found["in_corpus"] else "Ближайшие фрагменты (ответа в них нет)"
     lines.append(f"{title}, показано {len(answer.shown)} из {answer.total} в выдаче:")
+    variants = found.get("variants")
     for number, (position, hit) in enumerate(answer.shown, start=1):
         row = hit.chunk
-        matched = matched_terms(terms, base.stems[position])
+        matched = matched_terms(terms, base.stems[position], variants)
         coverage = len(matched) / len(terms) if terms else 0.0
         lines.append(f"{number}. {row['doc_id']} · {(row.get('title') or '')[:60]} · "
                      f"{page_label(row.get('page'))} · {row.get('chunk_id')}")

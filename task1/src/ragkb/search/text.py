@@ -4,11 +4,18 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
+from ragkb.synonyms import DEFAULT as SYNONYMS
 from ragkb.tokenize import QUESTION_SCAFFOLD, STOPWORDS, tokenize
 
 # Доля терминов вопроса в одном фрагменте, при которой вердикт «ответ есть» ставится.
 LOCAL_COVERAGE = 0.5
+# Вердикт требует не меньше двух совпавших терминов: при двух словах доля 0.5 это 1 из 2,
+# и «быстро уволиться» проходило по одному слову «быстро», случайно найденному в корпусе.
+LOCAL_MIN_MATCHED = 2
+# Сколько синонимов одного термина добавлять в поиск: расширение должно сужать, а не заливать.
+SYNONYM_LIMIT = 2
 # Слово в 10% фрагментов и больше не различает документы: год «2026» есть в 19%.
 COMMON_DF_SHARE = 0.10
 COMMON_DF_MIN = 3
@@ -36,6 +43,32 @@ def query_terms(question: str) -> list[str]:
         if term not in QUESTION_SCAFFOLD and term not in _STOP_STEMS and term not in seen:
             seen[term] = None
     return list(seen)
+
+
+def synonyms_of(terms: list[str], score_of: "Callable[[str], float] | None" = None) -> list[str]:
+    """Синонимы терминов вопроса; слова одной темы в самом вопросе не расширяются.
+
+    score_of задаёт предпочтение: вызывающий код передаёт частоту в корпусе, и тогда
+    из темы берутся ходовые формы, а не редкие варианты вроде «расторгнуть».
+    """
+    extra: dict[str, None] = {}
+    for term in terms:
+        found = [other for other in SYNONYMS.of(term) if other not in terms]
+        if not found:
+            continue
+        # «Срок» есть в теме отпуска, командировок и испытательного срока: расширять нечем.
+        if any(other in terms for other in found):
+            continue
+        order = sorted(found, key=lambda other: -score_of(other) if score_of else other)
+        for other in order[:SYNONYM_LIMIT]:
+            extra.setdefault(other, None)
+    return list(extra)
+
+
+def variants_of(term: str, extras: list[str]) -> tuple[str, ...]:
+    """Термин вместе с его синонимами: совпадение синонима считается совпадением термина."""
+    same_theme = [extra for extra in extras if extra in SYNONYMS.of(term)]
+    return tuple([term, *same_theme]) if same_theme else (term,)
 
 
 def coverage(terms: list[str], text: str) -> float:

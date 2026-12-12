@@ -221,3 +221,42 @@ def test_repl_rejects_bad_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert "нужно число от 1 до" in out
     assert "сначала задайте вопрос" in out
     assert "неизвестная команда" in out
+
+
+def test_verdict_needs_two_matched_terms(tmp_path: Path) -> None:
+    """Два термина вопроса, совпал один: «в базе есть» говорить нельзя."""
+    base = tool.load_base(_corpus(tmp_path))
+    found = tool.analyse(base.stems, ["парол", "отпуск"])
+    assert found["coverage"] == pytest.approx(0.5)
+    assert found["needed"] == 2
+    assert found["in_corpus"] is False
+
+
+def test_single_term_question_is_still_answerable(tmp_path: Path) -> None:
+    """Вопрос из одного термина не должен отказывать: минимум два — только когда есть из чего."""
+    base = tool.load_base(_corpus(tmp_path))
+    found = tool.analyse(base.stems, ["парол"])
+    assert found["needed"] == 1
+    assert found["in_corpus"] is True
+
+
+def test_second_pass_uses_synonyms_when_first_fails(tmp_path: Path) -> None:
+    """Точные слова не нашли — второй проход берёт синонимы темы и меняет вердикт."""
+    base = tool.load_base(_corpus(tmp_path))
+    local = tool.answer_local(base, "как быстро уволиться")
+    # В тестовом корпусе слова про увольнение нет: второй проход обязан состояться.
+    assert local.expanded is True
+
+
+def test_expanded_variants_close_the_term(tmp_path: Path) -> None:
+    """Совпадение синонима засчитывается как совпадение термина."""
+    base = tool.load_base(_corpus(tmp_path))
+    found = tool.expanded_analyse(base.engine, base.stems, ["увол"])
+    assert found["needed"] == 1
+
+
+def test_verdict_output_states_the_gate(tmp_path: Path) -> None:
+    """В выводе видно и долю, и сколько терминов должно совпасть."""
+    base = tool.load_base(_corpus(tmp_path))
+    text = tool.render_local(base, tool.answer_local(base, "Требования к паролям?"))
+    assert "нужно >= 0.50" in text and "не меньше" in text

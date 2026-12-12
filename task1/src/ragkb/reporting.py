@@ -36,7 +36,7 @@ def default_manifest(data_dir: Path) -> Path | None:
 
 def build_config(data_dir: Path, manifest: Path | None, chunk_chars: tuple[int, int, int],
                  overlap: int, keep_boilerplate: bool,
-                 formats: tuple[str, ...] = ("docx",)) -> Any:
+                 formats: tuple[str, ...] = ("docx",), snap_sentences: bool = True) -> Any:
     """Собирает конфиг под конкретную папку, не читая YAML проекта."""
     from ragkb.config import AppConfig, ChunkingConfig, DatasetConfig, IngestConfig
 
@@ -53,7 +53,7 @@ def build_config(data_dir: Path, manifest: Path | None, chunk_chars: tuple[int, 
         # 0 отключает выброс шаблонных фраз: в корпусе из одного файла шаблоном окажется всё.
         ingest=IngestConfig(boilerplate_doc_ratio=0.0 if keep_boilerplate else 0.8),
         chunking=ChunkingConfig(target_chars=target, min_chars=minimum, max_chars=maximum,
-                                overlap_chars=overlap),
+                                overlap_chars=overlap, snap_sentences=snap_sentences),
     )
 
 

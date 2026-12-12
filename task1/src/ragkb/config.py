@@ -64,11 +64,13 @@ class IngestConfig:
 class ChunkingConfig:
     """Размеры фрагментов в символах."""
 
-    target_chars: int = 900
+    target_chars: int = 1200
     min_chars: int = 250
-    max_chars: int = 1400
-    overlap_chars: int = 150
+    max_chars: int = 1900
+    overlap_chars: int = 200
     breadcrumb: bool = True
+    # Границы фрагмента сдвигаются к концу предложения: иначе цитата начинается с обрывка.
+    snap_sentences: bool = True
 
     def __post_init__(self) -> None:
         """Отсекает размеры, на которых чанкинг зацикливается или теряет смысл."""

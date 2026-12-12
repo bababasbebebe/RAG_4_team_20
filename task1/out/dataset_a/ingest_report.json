@@ -6,12 +6,12 @@
   "n_files_supported": 88,
   "unsupported_files": [],
   "n_documents": 88,
-  "n_chunks": 1809,
+  "n_chunks": 1434,
   "n_chars_total": 1585326,
   "chunk_chars": {
-    "mean": 853.1,
-    "min": 166,
-    "max": 1394
+    "mean": 1076.6,
+    "min": 45,
+    "max": 1515
   },
   "empty_documents": [],
   "short_documents": [],
@@ -22,17 +22,17 @@
     {
       "doc_a": "A-REG-005",
       "doc_b": "A-REG-012",
-      "jaccard": 0.9796
+      "jaccard": 0.9452
     }
   ],
   "boilerplate_sentences": 4,
   "quality": {
-    "junk_ratio_all": 0.00802,
-    "junk_ratio_ocr": 0.00192,
-    "n_ocr_chunks": 844,
+    "junk_ratio_all": 0.00695,
+    "junk_ratio_ocr": 0.00189,
+    "n_ocr_chunks": 669,
     "chunks_without_breadcrumb": 0,
-    "chunks_with_page": 844,
-    "chunks_with_table_row": 188,
+    "chunks_with_page": 669,
+    "chunks_with_table_row": 161,
     "distinct_pages": 52
   },
   "topics": {
@@ -42,5 +42,5 @@
     "Инфобезопасность": 6,
     "Техподдержка": 32
   },
-  "elapsed_s": 19.82
+  "elapsed_s": 19.67
 }
