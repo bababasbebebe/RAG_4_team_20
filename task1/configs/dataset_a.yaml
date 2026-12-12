@@ -1,0 +1,37 @@
+# Dataset A (корпус для разработки)
+dataset:
+  name: dataset_a
+  documents_path: ${DATA_DIR:-../Dataset_A/documents}
+  manifest_path: ${RAG_MANIFEST_PATH:-../Dataset_A/manifest.jsonl}
+  glob: "**/*"
+  formats: [docx]
+  max_file_mb: 50
+  # doc_id = имя файла без расширения (требование контракта)
+  id_from: stem
+
+ingest:
+  boilerplate_doc_ratio: 0.8
+  # документ короче этого числа символов попадает в отчёт как подозрительный
+  min_document_chars: 80
+
+chunking:
+  target_chars: 900
+  min_chars: 250
+  max_chars: 1400
+  overlap_chars: 150
+  breadcrumb: true
+
+external:
+  enabled: ${EXTERNAL_ENABLED:-true}
+  base_url: ${EXTERNAL_BASE_URL:-https://ru.wikipedia.org/w/api.php}
+  # контракт ограничивает обращение к внешнему источнику 5 секундами
+  timeout_s: ${EXTERNAL_TIMEOUT_SEC:-5}
+  max_results: 2
+  retries: 2
+  breaker_failures: 3
+  breaker_cooldown_s: 60
+  # доля содержательных слов вопроса в статье; 0.20 = «ни одного слова»
+  min_relevance: 0.20
+  max_passage_chars: 1200
+  cache_ttl_s: 900
+  language: ru

@@ -1,0 +1,27 @@
+# pyproject.toml
+[project]
+name = "ragkb-prep"
+version = "1.1.0"
+description = "Документы и внешние источники: загрузка, чанкинг, отчёт, переносимость"
+requires-python = ">=3.12"
+dependencies = [
+    "python-docx==1.2.0",
+    "PyYAML==6.0.3",
+    "requests==2.34.2",
+    "snowballstemmer==3.2.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# scripts нужен тестам ручного инструмента: они импортируют check_question.
+pythonpath = ["src", "scripts"]
