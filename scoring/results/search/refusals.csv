@@ -1,0 +1,5 @@
+﻿split;threshold;correct_refusals;no_answer;false_refusals;answerable;passed_no_answer;passed_answerable;extra_false;precision;recall;f1;refused_ids
+manual;0.0;1;5;1;19;4;18;0;0.5;0.2;0.28571;md-102 out-401
+manual;0.5;3;5;1;19;2;18;0;0.75;0.6;0.66667;md-102 un-302 out-401 out-402
+blind;0.0;0;4;0;20;4;20;0;;0.0;0.0;
+blind;0.5;1;4;0;20;3;20;0;1.0;0.25;0.4;un-305

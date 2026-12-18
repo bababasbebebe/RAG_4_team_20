@@ -17,10 +17,9 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 import uvicorn
 
-from task2.search import Corpus, DATASET, PROFILE, ROOT, load_default_corpus, prepare_corpus
-from task3.agent import Agent, ASK_TIMEOUT, AskResponse, Settings, WikiLookup, elapsed_ms
+from task4.builder import ROOT, Settings, Project, load_env
 from task4.journal import RunLog
-from ragkb.config import load_config
+from task3.agent import ASK_TIMEOUT, AskResponse, elapsed_ms
 
 
 INDEX_TIMEOUT = 285
@@ -63,36 +62,34 @@ def create_app(
     settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None,
     journal: RunLog | None = None,
 ) -> FastAPI:
+    load_env()
     journal = journal or RunLog()
     try:
         settings = settings or Settings.load()
-        config = load_config(settings.role1_config)
+        project = Project(settings)
     except Exception as error:
         journal.write("startup_error", status="error", error_message=str(error), latency_ms=elapsed_ms(journal.started))
         raise
-    default_folder = settings.data_dir or config.dataset.documents_path
+    default_folder = project.folder
     writer = Lock()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         started = monotonic()
         try:
-            if (settings.role1_config == PROFILE and default_folder == DATASET / "documents"
-                    and config.dataset.manifest_path == DATASET / "manifest.jsonl"):
-                corpus = load_default_corpus(settings.search_mode)
-            else:
-                corpus = Corpus(mode=settings.search_mode)
-            wiki = WikiLookup(settings.role1_config) if settings.external_enabled else None
+            corpus = project.initial()
         except Exception as error:
             journal.write("startup_error", status="error", error_message=str(error), latency_ms=elapsed_ms(journal.started))
             raise
 
         app.state.corpus = corpus
+        wiki = None
         try:
             async with httpx.AsyncClient(transport=transport, trust_env=False, timeout=ASK_TIMEOUT) as client:
-                app.state.agent = Agent(settings, client, wiki)
+                app.state.agent = project.agent(client)
+                wiki = app.state.agent.wiki
                 journal.write("ready", status="ok", latency_ms=elapsed_ms(journal.started),
-                              corpus_load_ms=elapsed_ms(started), model=settings.llm_model,
+                              corpus_load_ms=elapsed_ms(started), model=settings.model.llm_model, llm_mode=settings.model.llm_mode,
                               search_mode=settings.search_mode,
                               data_dir=str(default_folder), documents_indexed=corpus.count(),
                               chunks_indexed=len(corpus.rows), external_enabled=settings.external_enabled)
@@ -102,7 +99,7 @@ def create_app(
                 wiki.session.close()
             journal.write("stop", status="ok", uptime_ms=elapsed_ms(journal.started))
 
-    app = FastAPI(title="Ответы по документам", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Ответы по документам", lifespan=lifespan, redoc_url=None)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, error: RequestValidationError):
@@ -132,25 +129,22 @@ def create_app(
                           latency_ms=elapsed_ms(started), error_message="index_busy")
             raise HTTPException(409, "index_busy", headers={"X-Request-ID": ident})
         try:
-            prepared, report = prepare_corpus(settings.role1_config, folder, settings.search_mode)
+            prepared, report = project.rebuild(folder, started + INDEX_TIMEOUT)
             elapsed = monotonic() - started
-            if elapsed >= INDEX_TIMEOUT:
-                raise HTTPException(503, "index_timeout")
             request.app.state.corpus = prepared
             result = IndexResult(documents_indexed=prepared.count(), chunks_indexed=len(prepared.rows),
                                  elapsed_sec=round(elapsed, 4))
             journal.write("index", id=ident, data_dir=str(folder), http_status=200, latency_ms=elapsed_ms(started),
                           search_mode=settings.search_mode, **result.model_dump(), load_errors=report.get("load_errors", []))
             return JSONResponse(result.model_dump(), headers={"X-Request-ID": ident})
+        except TimeoutError as exc:
+            journal.write("index", id=ident, status="error", http_status=503,
+                          latency_ms=elapsed_ms(started), error_message="index_timeout")
+            raise HTTPException(503, "index_timeout", headers={"X-Request-ID": ident}) from exc
         except (OSError, ValueError, RuntimeError) as exc:
             journal.write("index", id=ident, status="error", data_dir=str(folder), http_status=400,
                           latency_ms=elapsed_ms(started), error_message=str(exc))
             raise HTTPException(400, str(exc), headers={"X-Request-ID": ident}) from exc
-        except HTTPException as error:
-            journal.write("index", id=ident, status="error", data_dir=str(folder), http_status=error.status_code,
-                          latency_ms=elapsed_ms(started), error_message=error.detail)
-            error.headers = {"X-Request-ID": ident}
-            raise
         finally:
             writer.release()
 

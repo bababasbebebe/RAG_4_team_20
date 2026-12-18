@@ -71,7 +71,7 @@
     const get = id => document.getElementById(id);
     const errors = {
       index_not_ready: "Подготовьте папку с документами, затем задайте вопрос.",
-      llm_unavailable: "Не удалось подключиться к локальной модели.",
+      llm_unavailable: "Не удалось подключиться к модели.",
       invalid_llm_output: "Модели не удалось сформировать ответ со ссылками на документы.",
       unsupported_claim: "Модель указала числа, которые не удалось подтвердить по документам.",
       timeout: "Модель не успела ответить. Попробуйте задать вопрос короче."
@@ -133,7 +133,8 @@
         if (entry.source_type === "external") description.push("Википедия");
         if (section && section !== title && section !== entry.doc_id) description.push(section);
         if (page > 0) description.push(`стр. ${page}`);
-        if (title === "Документ из базы" && entry.doc_id) description.push(`Файл ${entry.doc_id}.docx`);
+        if (entry.source_type === "local" && entry.doc_id) description.push(`Файл ${entry.doc_id}.docx`);
+        if (entry.chunk?.ranking === "bm25_backfill") description.push("Дополнительный кандидат BM25");
         if (description.length) {
           const meta = document.createElement("small");
           meta.className = "source-meta";
@@ -219,8 +220,12 @@
         displayAnswer(data.answer || errors[data.error_message] || "Запрос завершился ошибкой.", sources.length);
         get("sources-section").hidden = !sources.length;
         const wiki = data.external_source;
-        get("wiki-state").textContent = useWiki && wiki && ["unavailable", "timeout", "error"].includes(wiki.status)
-          ? "Википедия временно недоступна." : "";
+        const messages = {
+          disabled: "Для этого запроса внешний поиск отключён.",
+          ok: wiki?.used ? "Ответ содержит выдержки из Википедии." : "Внешний поиск не дал подтверждения.",
+        };
+        get("wiki-state").textContent = useWiki && wiki
+          ? messages[wiki.status] || "Википедия временно недоступна." : "";
         get("result").hidden = false;
         get("search").hidden = !candidates.length;
         get("search").open = false;

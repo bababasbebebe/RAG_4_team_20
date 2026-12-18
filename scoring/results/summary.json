@@ -1,0 +1,107 @@
+{
+  "llm_mode": "extractive",
+  "external_enabled": true,
+  "questions_sha256": "2d9e26458c8179820ea00c52a2e88c22295c15951e36b69b1c2bda46a4af4736",
+  "startup_sec": 12.636,
+  "health": {
+    "status": "ok",
+    "index_ready": true,
+    "documents_indexed": 88,
+    "external_enabled": true
+  },
+  "baseline": {
+    "mode": "bm25",
+    "n": 30,
+    "statuses": {
+      "answered": 26,
+      "insufficient_evidence": 4
+    },
+    "with_gold": 25,
+    "hit_count": 25,
+    "hit_rate@5": 1,
+    "recall@5": 0.9666666666666667,
+    "retrieved_all": 23,
+    "sources_any": 24,
+    "sources_all": 22,
+    "missing": [
+      {
+        "id": "QA-16",
+        "missing": [
+          "A-HR-019"
+        ]
+      },
+      {
+        "id": "QA-17",
+        "missing": [
+          "A-REG-002"
+        ]
+      }
+    ],
+    "with_status": 30,
+    "status_matches": 29,
+    "negative": 5,
+    "correct_refusals": 4,
+    "false_refusals": [],
+    "external_used": [
+      "QA-28",
+      "QA-29",
+      "QA-30"
+    ],
+    "short_retrieved": [],
+    "p50_ms": 163.5,
+    "p95_ms": 1130,
+    "max_ms": 1290,
+    "citations": {
+      "local_quotes": 49,
+      "external_links": 8,
+      "invalid": []
+    }
+  },
+  "final": {
+    "mode": "hybrid",
+    "n": 30,
+    "statuses": {
+      "answered": 25,
+      "insufficient_evidence": 5
+    },
+    "with_gold": 25,
+    "hit_count": 25,
+    "hit_rate@5": 1,
+    "recall@5": 0.9866666666666667,
+    "retrieved_all": 24,
+    "sources_any": 25,
+    "sources_all": 24,
+    "missing": [
+      {
+        "id": "QA-17",
+        "missing": [
+          "A-REG-002"
+        ]
+      }
+    ],
+    "with_status": 30,
+    "status_matches": 30,
+    "negative": 5,
+    "correct_refusals": 5,
+    "false_refusals": [],
+    "external_used": [
+      "QA-28",
+      "QA-29",
+      "QA-30"
+    ],
+    "short_retrieved": [],
+    "p50_ms": 176.5,
+    "p95_ms": 300,
+    "max_ms": 317,
+    "citations": {
+      "local_quotes": 51,
+      "external_links": 8,
+      "invalid": []
+    }
+  },
+  "repeat": {
+    "n": 10,
+    "runs": 3,
+    "changed": []
+  }
+}

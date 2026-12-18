@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.docx binary
+*.cmd -text
+*.bat text eol=crlf
+task1/** -text
+task2/** -text
+task3/** -text
+task4/** -text
+scoring/questions/** -text
+scoring/results/** -text
